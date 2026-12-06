@@ -6,33 +6,32 @@ fn main() -> Result<(), Box<dyn Error>> {
     let data = get_daily_input(6,2026)?;
     let grid = parse_data(&data);
     println!("Part 1: {}", part1(&grid));
-    println!("Part 2: {}", part2(&grid));
+    println!("Part 2: {}", part2(&grid, "2026", Coordinate { x: 47, y: 30 }, Coordinate { x: 29, y: 59 }));
 
     Ok(())
 }
 
-fn part2<'a>(grid: &HashMap<&'a str, Vec<&'a str>>) -> String {
+fn part2<'a>(grid: &HashMap<&'a str, Vec<&'a str>>, sought: &'a str, fix_one: Coordinate<i32>, fix_two: Coordinate<i32>) -> String {
     for connections in grid.values().filter(|&v| v.len() ==2) { 
         let x_increments = distances_from_edge(grid, connections[0]);
         let y_increments = distances_from_edge(grid, connections[1]);
         let mut coords = HashMap::new();
-        
         for loc in grid.keys() {
             coords.insert(loc, Coordinate{x: x_increments.get(loc).unwrap(), y: y_increments.get(loc).unwrap()});
         }
         let one = coords.get(&"1").unwrap();
         let two = coords.get(&"2").unwrap();
-        if one.x - two.x == 47 -29 && one.y - two.y ==  30 - 59 { // We don't actually need all three to get the right answer
-            let twentytwentysix = *coords.get(&"2026").unwrap();
-            let y_diff = 30 - one.y;
-            let x_diff = 47 - one.x;
-            return format!("{},{}", twentytwentysix.x + x_diff, twentytwentysix.y + y_diff);
-        } else if one.y - two.y == 47 - 29 && one.x - two.x ==  30 - 59 {
+        let goal_location = *coords.get(&sought).unwrap();
+
+        if one.x - two.x == fix_one.x - fix_two.x && one.y - two.y ==  fix_one.y - fix_two.y { // We don't actually need all three to get the right answer
+            let y_diff = fix_one.y - one.y;
+            let x_diff = fix_one.x - one.x;
+            return format!("{},{}", goal_location.x + x_diff, goal_location.y + y_diff);
+        } else if one.y - two.y == fix_one.x - fix_two.x && one.x - two.x ==  fix_one.y - fix_two.y{
             // The grid is reflected in x = y;
-            let twentytwentysix = *coords.get(&"2026").unwrap();
-            let y_diff = 47 - one.y;
-            let x_diff = 30 - one.x;
-            return format!("{},{}", twentytwentysix.y + y_diff, twentytwentysix.x + x_diff);
+            let y_diff = fix_one.x - one.y;
+            let x_diff = fix_one.y - one.x;
+            return format!("{},{}", goal_location.y + y_diff, goal_location.x + x_diff);
         }       
     }
     "No Answer". to_string()
@@ -43,10 +42,10 @@ fn distances_from_edge<'a>(grid: &HashMap<&'a str, Vec<&'a str>>, next_right: &'
     unvisited.push_back(next_right);
     let mut distances_from_edge = HashMap::new();
     while let Some(next) = unvisited.pop_front() {
-        if distances_from_edge.contains_key(&next) {
+        if distances_from_edge.contains_key(next) {
             continue;
         }
-        let neighbours =  grid.get(&next).unwrap();
+        let neighbours =  grid.get(next).unwrap();
         if neighbours.len() < 4 {
             distances_from_edge.insert(next, 0);
         }
@@ -55,48 +54,62 @@ fn distances_from_edge<'a>(grid: &HashMap<&'a str, Vec<&'a str>>, next_right: &'
         }
     }
 
-    let mut new_pairs = Vec::new();
-    while distances_from_edge.len() < grid.len() {
-        new_pairs.clear();
-        // O(n^2) solution. We could be more sensible about this but I don't have time
-        for (node, conns) in grid.iter() {
-            if !distances_from_edge.contains_key(node)
-                && let Some(shortest) = conns.iter().flat_map(|c| distances_from_edge.get(c)).min() {
+    for edge_member in distances_from_edge.keys() {
+        for neighbour in grid.get(*edge_member).unwrap() {
+            if !distances_from_edge.contains_key(neighbour) {
+                unvisited.push_back(neighbour);
+            }
+        }
+    }
 
-                    new_pairs.push((node, *shortest +1));
-                };
+    while let Some(loc) = unvisited.pop_front() {
+        if distances_from_edge.contains_key(loc) {
+            continue;
         }
-        new_pairs.iter().for_each(|(k,v)| {distances_from_edge.insert(*k, *v);});
+        let conns = grid.get(loc).unwrap();
+        if let Some(shortest) = conns.iter().flat_map(|c| distances_from_edge.get(c)).min() {
+                distances_from_edge.insert(loc, *shortest +1);
         }
-        distances_from_edge
+        for next in conns.iter() {
+            if !distances_from_edge.contains_key(next) {
+                unvisited.push_back(next);
+            }
+        }
+    }
+    distances_from_edge
 }
 
 
 fn part1<'a>(grid: &HashMap<&'a str, Vec<&'a str>>) -> &'a str {
     let mut distances_from_edge = HashMap::new();
+    let mut unvisited: VecDeque<&'a str> = VecDeque::new();
     for (node, conns) in grid.iter() {
         if conns.len() < 4 {
-            distances_from_edge.insert(node, 0);
+            distances_from_edge.insert(*node, 0);
+            conns.iter().for_each(|c| unvisited.push_back(*c));
+        }
+    }
+    
+    while let Some(loc) = unvisited.pop_front() {
+        if distances_from_edge.contains_key(loc) {
+            continue;
+        }
+        let conns = grid.get(&loc).unwrap();
+        if let Some(shortest) = conns.iter().flat_map(|c| distances_from_edge.get(c)).min() {
+                distances_from_edge.insert(loc, *shortest +1);
+        }
+        for next in conns.iter() {
+            if !distances_from_edge.contains_key(next) {
+                unvisited.push_back(next);
+            }
         }
     }
 
-    while distances_from_edge.len() < grid.len() {
-        let mut new_pairs = Vec::new();
-        for (node, conns) in grid.iter() {
-            if distances_from_edge.contains_key(node) {
-                continue;
-            }
-            if let Some(shortest) = conns.iter().flat_map(|c| distances_from_edge.get(c)).min() {
-                new_pairs.push((node, *shortest +1));
-            }
-        }
-        new_pairs.iter().for_each(|(k,v)| {distances_from_edge.insert(*k, *v);});
-    }
     let mut winner = "";
     let mut winning_dist = 0;
     for (node,dist) in distances_from_edge {
         if dist > winning_dist {
-            winner = *node;
+            winner = node;
             winning_dist = dist;
         }
     }
@@ -144,7 +157,7 @@ mod tests {
     fn test_p1() {
 
         let grid = parse_data(TESTDATA);
-        part1(&grid);
+        assert_eq!(part1(&grid), "6");
     }
     #[test]
     fn test_distances_from_edge() {
@@ -159,9 +172,9 @@ mod tests {
         assert_eq!(dists.get("8"), Some(2).as_ref());
     }
     #[test]
-    fn test_gen_coordinates() {
-        let grid: HashMap<&str, Vec<&str>> = parse_data(P2TEST);
-        part2(&grid);
+    fn test_part2() {
+        let grid: HashMap<&str, Vec<&str>> = parse_data(TESTDATA);
+        assert_eq!(part2(&grid, "7", Coordinate { x: 11, y: 20 }, Coordinate { x: 10, y: 22 }), "12,22");
     }
 
 }

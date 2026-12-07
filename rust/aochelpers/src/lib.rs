@@ -1,5 +1,5 @@
-use std::{cmp::{max, min, Ordering}, collections::HashMap, env, error::Error, fmt::{self, Debug, Display}, fs::{self, File}, hash::Hash, io::{ErrorKind, Write}, ops::{Add, AddAssign, Mul, Sub, SubAssign}, path::PathBuf, str::FromStr};
-use num::{CheckedAdd, CheckedSub, Integer, Unsigned};
+use std::{cmp::{Ordering, max, min}, collections::HashMap, env, error::Error, fmt::{self, Debug, Display}, fs::{self, File}, hash::Hash, io::{ErrorKind, Write}, ops::{Add, AddAssign, DivAssign, Mul, MulAssign, Sub, SubAssign}, path::PathBuf, str::FromStr};
+use num::{CheckedAdd, CheckedSub, Integer, Signed, Unsigned};
 use log::warn;
 
 /// Compass directions
@@ -790,4 +790,81 @@ impl<V: Copy> Default for Grid<V> {
     fn default() -> Self {
         Grid::new()
     }
+}
+
+/// Transforms a matrix into echelon form. Useful in puzzles that require 
+/// solution of simultaneous equations, like 2025 day 10 and 2026 day 7
+pub fn matrix_to_echelon_form<T: Integer + Copy + DivAssign + Signed + MulAssign + SubAssign>(mut matrix: Vec<Vec<T>>) -> Vec<Vec<T>> {
+    let mut pivot = 0;
+    // Transform matrix into echelon form
+    // first stage: ensure each row has a unique leading value
+
+    let mut new_matrix = Vec::new();
+    while !matrix.is_empty() && pivot <matrix[0].len() -1 {
+        if let Some(row) = matrix.iter().position(|r| !r[pivot].is_zero()) {
+            let pivot_row: Vec<T> = matrix.remove(row);
+            for row in matrix.iter_mut(){
+                if !row[pivot].is_zero() 
+                    && !(row[pivot] % pivot_row[pivot]).is_zero() {
+                        for item in row.iter_mut() {
+                            *item *= pivot_row[pivot] ;
+                        }
+                    }
+                let multiplier = row[pivot] / pivot_row[pivot];
+                for (j, item) in row.iter_mut().enumerate() {
+                    *item -= pivot_row[j] * multiplier;
+                }
+            }
+            new_matrix.push(pivot_row);
+        }
+        pivot +=1;
+
+    }
+    // capture the row width before replacing matrix: new_matrix may be empty
+    let width = matrix.first().or(new_matrix.first()).map_or(0, |r| r.len());
+    matrix = new_matrix;
+
+    // pad the matrix so that matrix[i][i] is always a leading value
+    for i in 0..width.saturating_sub(1) {
+        if i >= matrix.len() || matrix[i][i].is_zero() {
+            matrix.insert(i, vec![T::zero(); width]);
+        }
+    }
+
+    // Now Reduce as far as possible :
+    // remove multiples of each leading entry from the lines before it
+
+    for pivot in 0..matrix.len(){
+        let pivot_row = matrix[pivot].to_vec();
+        if pivot_row[pivot].is_zero() {
+            continue;
+        }
+        for  (i, row) in matrix.iter_mut().enumerate() {
+            if i >= pivot || row[pivot].is_zero() {
+                continue;
+            }
+            if  ! (row[pivot] % pivot_row[pivot]).is_zero() {
+                for item in row.iter_mut() {
+                    *item *= pivot_row[pivot] ;
+                }
+            }
+            let multiplier = row[pivot] / pivot_row[pivot];
+            for (j, item) in row.iter_mut().enumerate() {
+                *item -= pivot_row[j] * multiplier;
+            }
+        }
+
+    }
+
+    for line in matrix.iter_mut() {
+        if let Some(idx) = line.iter().position(|&v| !v.is_zero()) {
+            let sign = line[idx].signum();
+            let lcm = line[idx+1..].iter().filter(|&&v| !v.is_zero()).fold(line[idx].abs(), |l, &m| gcd(l.abs(), m.abs()));
+            for entry in line.iter_mut() {
+                *entry /=  lcm * sign;
+            }
+        }
+    }
+    matrix
+
 }

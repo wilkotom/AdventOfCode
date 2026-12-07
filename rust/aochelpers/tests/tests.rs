@@ -465,3 +465,85 @@ fn test_label_ends() {
     assert!(value.ends_with('z'));
     assert!(!value.ends_with('a'))
 }
+
+// matrix_to_echelon_form: each row is an augmented row [coefficients..., constant].
+
+#[test]
+fn echelon_already_reduced() {
+    let m = vec![vec![1, 0, 3], vec![0, 1, 4]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 0, 3], vec![0, 1, 4]]);
+}
+
+#[test]
+fn echelon_two_by_two() {
+    // x + y = 3, x - y = 1  =>  x = 2, y = 1
+    let m = vec![vec![1, 1, 3], vec![1, -1, 1]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 0, 2], vec![0, 1, 1]]);
+}
+
+#[test]
+fn echelon_rows_out_of_order() {
+    let m = vec![vec![0, 1, 2], vec![1, 0, 3]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 0, 3], vec![0, 1, 2]]);
+}
+
+#[test]
+fn echelon_three_by_three() {
+    // x + y + z = 6, 2y + 5z = -4, 2x + 5y - z = 27  =>  (5, 3, -2)
+    let m = vec![vec![1, 1, 1, 6], vec![0, 2, 5, -4], vec![2, 5, -1, 27]];
+    assert_eq!(
+        matrix_to_echelon_form(m),
+        vec![vec![1, 0, 0, 5], vec![0, 1, 0, 3], vec![0, 0, 1, -2]]
+    );
+}
+
+#[test]
+fn echelon_non_unit_pivots() {
+    // 2x + 3y = 8, 3x + 2y = 7  =>  x = 1, y = 2 (exercises the row-scaling path)
+    let m = vec![vec![2, 3, 8], vec![3, 2, 7]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 0, 1], vec![0, 1, 2]]);
+}
+
+#[test]
+fn echelon_divides_out_common_factor_and_pads() {
+    let m = vec![vec![2, 4, 6]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 2, 3], vec![0, 0, 0]]);
+}
+
+#[test]
+fn echelon_dependent_rows() {
+    // second row is 2x the first: one free variable, padded with a zero row
+    let m = vec![vec![1, 1, 2], vec![2, 2, 4]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 1, 2], vec![0, 0, 0]]);
+}
+
+#[test]
+fn echelon_negative_leading_entry() {
+    let m = vec![vec![-2, -4, -6], vec![0, 3, 3]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 0, 1], vec![0, 1, 1]]);
+}
+
+#[test]
+fn echelon_zero_in_solution() {
+    // x + y = 1, x - y = 1  =>  x = 1, y = 0
+    let m = vec![vec![1, 1, 1], vec![1, -1, 1]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1, 0, 1], vec![0, 1, 0]]);
+}
+
+#[test]
+fn echelon_i64() {
+    let m = vec![vec![1i64, 1, 3], vec![1, -1, 1]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![1i64, 0, 2], vec![0, 1, 1]]);
+}
+
+#[test]
+fn echelon_all_zero() {
+    let m = vec![vec![0, 0, 0]];
+    assert_eq!(matrix_to_echelon_form(m), vec![vec![0, 0, 0], vec![0, 0, 0]]);
+}
+
+#[test]
+fn echelon_empty() {
+    let m: Vec<Vec<i32>> = vec![];
+    assert_eq!(matrix_to_echelon_form(m), Vec::<Vec<i32>>::new());
+}

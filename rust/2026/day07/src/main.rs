@@ -73,12 +73,12 @@ fn solve(data: &str, sought: &[&str]) -> Vec<(i128,i128)>{
             
     }
 
-    let x_echelon =  matrix_to_echelon_form_multiple_constants(matrix,2);
+    let echelon_matrix =  matrix_to_echelon_form_multiple_constants(matrix,2);
     let mut answers = Vec::new();
     for label in sought {
         let idx = labels[label];
-        let x = x_echelon[idx][labels.len()] / x_echelon[idx][idx];
-        let y = x_echelon[idx][labels.len() + 1] / x_echelon[idx][idx];
+        let x = echelon_matrix[idx][labels.len()] / echelon_matrix[idx][idx];
+        let y = echelon_matrix[idx][labels.len() + 1] / echelon_matrix[idx][idx];
         answers.push((x,y));
     }
     answers

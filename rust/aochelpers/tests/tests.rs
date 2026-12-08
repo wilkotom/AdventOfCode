@@ -511,6 +511,28 @@ fn echelon_divides_out_common_factor_and_pads() {
 }
 
 #[test]
+fn echelon_coprime_pivots_do_not_overflow_i32() {
+    // Pairwise-coprime leading coefficients force row scaling at every pivot.
+    // Multiplying by the whole pivot value used to overflow i32 here; the
+    // result must match the same reduction done in i128.
+    let rows: Vec<Vec<i64>> = vec![
+        vec![7, 11, 13, 17, 19, 23, 101],
+        vec![29, 31, 37, 41, 43, 47, 211],
+        vec![53, 59, 61, 67, 71, 73, 307],
+        vec![79, 83, 89, 97, 101, 103, 401],
+        vec![107, 109, 113, 127, 131, 137, 503],
+        vec![139, 149, 151, 157, 163, 167, 601],
+    ];
+    let small: Vec<Vec<i32>> = rows.iter().map(|r| r.iter().map(|&v| v as i32).collect()).collect();
+    let big: Vec<Vec<i128>> = rows.iter().map(|r| r.iter().map(|&v| v as i128).collect()).collect();
+    let expected: Vec<Vec<i32>> = matrix_to_echelon_form(big)
+        .iter()
+        .map(|r| r.iter().map(|&v| i32::try_from(v).unwrap()).collect())
+        .collect();
+    assert_eq!(matrix_to_echelon_form(small), expected);
+}
+
+#[test]
 fn echelon_dependent_rows() {
     // second row is 2x the first: one free variable, padded with a zero row
     let m = vec![vec![1, 1, 2], vec![2, 2, 4]];
@@ -546,4 +568,100 @@ fn echelon_all_zero() {
 fn echelon_empty() {
     let m: Vec<Vec<i32>> = vec![];
     assert_eq!(matrix_to_echelon_form(m), Vec::<Vec<i32>>::new());
+}
+
+// matrix_to_echelon_form_multiple_constants: rows are [coefficients..., x_const, y_const].
+
+#[test]
+fn echelon_two_constants_simple() {
+    // x + y = (3, 5), x - y = (1, 1)  =>  x = (2, 3), y = (1, 2)
+    let m = vec![vec![1, 1, 3, 5], vec![1, -1, 1, 1]];
+    assert_eq!(
+        matrix_to_echelon_form_multiple_constants(m, 2),
+        vec![vec![1, 0, 2, 3], vec![0, 1, 1, 2]]
+    );
+}
+
+#[test]
+fn echelon_two_constants_non_unit_pivots() {
+    // 2a + 3b = (8, 13), 3a + 2b = (7, 12)  =>  a = (1, 2), b = (2, 3)
+    // exercises scale_row_for_pivot with both constant columns
+    let m = vec![vec![2, 3, 8, 13], vec![3, 2, 7, 12]];
+    assert_eq!(
+        matrix_to_echelon_form_multiple_constants(m, 2),
+        vec![vec![1, 0, 1, 2], vec![0, 1, 2, 3]]
+    );
+}
+
+#[test]
+fn echelon_two_constants_matches_single_constant_runs() {
+    // Solving x and y together must give the same answers as solving each separately.
+    let coeffs: Vec<Vec<i64>> = vec![vec![2, 3], vec![3, 2]];
+    let xs = [8, 7];
+    let ys = [13, 12];
+    let with = |c: &[i64]| -> Vec<Vec<i64>> {
+        coeffs.iter().zip(c).map(|(r, &k)| [r.clone(), vec![k]].concat()).collect()
+    };
+    let x_only = matrix_to_echelon_form(with(&xs));
+    let y_only = matrix_to_echelon_form(with(&ys));
+    let both = matrix_to_echelon_form_multiple_constants(
+        coeffs
+            .iter()
+            .zip(xs.iter().zip(ys))
+            .map(|(r, (&x, y))| [r.clone(), vec![x, y]].concat())
+            .collect(),
+        2,
+    );
+    for i in 0..coeffs.len() {
+        assert_eq!(both[i][2] / both[i][i], x_only[i][2] / x_only[i][i]);
+        assert_eq!(both[i][3] / both[i][i], y_only[i][2] / y_only[i][i]);
+    }
+}
+
+#[test]
+fn echelon_two_constants_rows_out_of_order() {
+    let m = vec![vec![0, 1, 2, 7], vec![1, 0, 3, 9]];
+    assert_eq!(
+        matrix_to_echelon_form_multiple_constants(m, 2),
+        vec![vec![1, 0, 3, 9], vec![0, 1, 2, 7]]
+    );
+}
+
+#[test]
+fn echelon_two_constants_midpoint_chain() {
+    // 2026 day 7 "requires simultaneous equation" shape: P is between A and X,
+    // X is between P and B, with A = (0,0) folded in and B = (6,6).
+    // Variables [P, X, B]  =>  P = (2,2), X = (4,4), B = (6,6)
+    let m = vec![
+        vec![2, -1, 0, 0, 0],
+        vec![-1, 2, -1, 0, 0],
+        vec![0, 0, 1, 6, 6],
+    ];
+    assert_eq!(
+        matrix_to_echelon_form_multiple_constants(m, 2),
+        vec![
+            vec![1, 0, 0, 2, 2],
+            vec![0, 1, 0, 4, 4],
+            vec![0, 0, 1, 6, 6],
+        ]
+    );
+}
+
+#[test]
+fn echelon_two_constants_leading_entry_not_one() {
+    // 3a = (4, 5): no integer solution, so the leading 3 must be kept rather than divided out
+    let m = vec![vec![3, 0, 4, 5]];
+    assert_eq!(
+        matrix_to_echelon_form_multiple_constants(m, 2),
+        vec![vec![3, 0, 4, 5], vec![0, 0, 0, 0]]
+    );
+}
+
+#[test]
+fn echelon_two_constants_dependent_rows() {
+    let m = vec![vec![1, 1, 2, 4], vec![2, 2, 4, 8]];
+    assert_eq!(
+        matrix_to_echelon_form_multiple_constants(m, 2),
+        vec![vec![1, 1, 2, 4], vec![0, 0, 0, 0]]
+    );
 }

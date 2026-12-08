@@ -1,4 +1,4 @@
-use aochelpers::{Coordinate, get_daily_input, matrix_to_echelon_form};
+use aochelpers::{Coordinate, get_daily_input, matrix_to_echelon_form_multiple_constants};
 use std::{collections::HashMap, error::Error};
 
 
@@ -41,59 +41,44 @@ fn solve(data: &str, sought: &[&str]) -> Vec<(i128,i128)>{
 
         }
     }
-    let mut x_matrix: Vec<Vec<i128>> = Vec::new();
-    let mut y_matrix: Vec<Vec<i128>> = Vec::new();
+    let mut matrix: Vec<Vec<i128>> = Vec::new();
     for (subject, action) in rules.iter() {
         match action {
             Location::At(coordinate) => {
-                let mut new_x_line = vec![0; labels.len() +1];
-                let mut new_y_line = vec![0; labels.len() +1];
+                let mut new_x_line = vec![0; labels.len() +2];
                 new_x_line[*labels.get(subject).unwrap()] = 1;
                 new_x_line[labels.len()] = coordinate.x;
-                new_y_line[*labels.get(subject).unwrap()] = 1;
-                new_y_line[labels.len()] = coordinate.y;
-                x_matrix.push(new_x_line);
-                y_matrix.push(new_y_line);
+                new_x_line[labels.len()+1] = coordinate.y;
+                matrix.push(new_x_line);
 
             },
             Location::Between(left, right) => {
-                let mut new_x_line = vec![0; labels.len() +1];
-                let mut new_y_line = vec![0; labels.len() +1];
+                let mut new_x_line = vec![0; labels.len() +2];
                 new_x_line[*labels.get(subject).unwrap()] = 2;
                 new_x_line[*labels.get(left).unwrap()] = -1;
                 new_x_line[*labels.get(right).unwrap()] = -1;
-
-                new_y_line[*labels.get(subject).unwrap()] = 2;
-                new_y_line[*labels.get(left).unwrap()] = -1;
-                new_y_line[*labels.get(right).unwrap()] = -1;
-                x_matrix.push(new_x_line);
-                y_matrix.push(new_y_line);
+                matrix.push(new_x_line);
 
             },
             Location::Relative(coordinate, point) => {
-                let mut new_x_line = vec![0; labels.len() +1];
-                let mut new_y_line = vec![0; labels.len() +1];
+                let mut new_x_line = vec![0; labels.len() +2];
                 new_x_line[*labels.get(subject).unwrap()] = 1;
                 new_x_line[*labels.get(point).unwrap()] = -1;
                 new_x_line[labels.len()] = coordinate.x;
-                new_y_line[*labels.get(subject).unwrap()] = 1;
-                new_y_line[*labels.get(point).unwrap()] = - 1;
-                new_y_line[labels.len()] = coordinate.y;
-                x_matrix.push(new_x_line);
-                y_matrix.push(new_y_line);
+                new_x_line[labels.len()+1] = coordinate.y;
+                matrix.push(new_x_line);
 
             }
         }
             
     }
 
-    let x_echelon =  matrix_to_echelon_form(x_matrix);
-    let y_echelon =  matrix_to_echelon_form(y_matrix);
+    let x_echelon =  matrix_to_echelon_form_multiple_constants(matrix,2);
     let mut answers = Vec::new();
     for label in sought {
         let idx = labels[label];
-        let x = x_echelon[idx][x_echelon.len()] / x_echelon[idx][idx];
-        let y = y_echelon[idx][y_echelon.len()] / y_echelon[idx][idx];
+        let x = x_echelon[idx][labels.len()] / x_echelon[idx][idx];
+        let y = x_echelon[idx][labels.len() + 1] / x_echelon[idx][idx];
         answers.push((x,y));
     }
     answers
@@ -142,8 +127,8 @@ M is between C and X";
 B is at 6,6
 P is between A and X
 X is between P and B";
-        // let mut instrs = parse_data(data);
-        solve(data, &["X"]);
+        // X = (A + 2B) / 3
+        assert_eq!(solve(data, &["X"]), vec![(4, 4)]);
     }
 
 

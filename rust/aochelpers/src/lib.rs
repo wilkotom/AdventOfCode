@@ -718,7 +718,7 @@ pub fn get_everybodycodes_input(day: i32, year: i32, part: i32) -> Result<String
         }
         
      } else {
-         Err(Box::new(Box::new(std::io::Error::new(ErrorKind::Other,"Couldn't determine home directory"))))
+         Err(Box::new(Box::new(std::io::Error::other("Couldn't determine home directory"))))
      }
 }
 
@@ -792,28 +792,61 @@ impl<V: Copy> Default for Grid<V> {
     }
 }
 
-/// Transforms a matrix into echelon form. Useful in puzzles that require 
+/// Divides every entry in `row` by the GCD of all its entries.
+fn reduce_row<T: Integer + Copy + DivAssign>(row: &mut [T]) {
+    let g = row.iter().fold(T::zero(), |acc, x| acc.gcd(x));
+    if !g.is_zero() && !g.is_one() {
+        for item in row.iter_mut() {
+            *item /= g;
+        }
+    }
+}
+
+/// Scales `row` by the smallest factor that makes `row[pivot]` a multiple of
+/// `pivot_value`, so that `row[pivot]` becomes ±lcm(row[pivot], pivot_value).
+fn scale_row_for_pivot<T: Integer + Copy + MulAssign>(row: &mut [T], pivot_value: T, pivot: usize) {
+    let factor = pivot_value / row[pivot].gcd(&pivot_value);
+    for item in row.iter_mut() {
+        *item *= factor;
+    }
+}
+
+/// Transforms a matrix into echelon form. Useful in puzzles that require
 /// solution of simultaneous equations, like 2025 day 10 and 2026 day 7
-pub fn matrix_to_echelon_form<T: Integer + Copy + DivAssign + Signed + MulAssign + SubAssign>(mut matrix: Vec<Vec<T>>) -> Vec<Vec<T>> {
+/// Assumes we only need to calculate one constant - for multiple, use
+/// `matrix_to_echelon_form_multiple_constants` instead.
+pub fn matrix_to_echelon_form<T: Integer + Copy + DivAssign + Signed + MulAssign + SubAssign>(matrix: Vec<Vec<T>>) -> Vec<Vec<T>> {
+    matrix_to_echelon_form_multiple_constants(matrix, 1)
+}
+
+/// Transforms a matrix into echelon form, solving for the last `constants`
+/// number of columns. 
+/// Useful in puzzles that require solution of simultaneous equations, 
+/// where multiple constants are needed. The usual use-case for this 
+/// is 2 or 3 constants, for 2 and 3 dimensional coordinates.
+pub fn matrix_to_echelon_form_multiple_constants<T: Integer + Copy + DivAssign + Signed + MulAssign + SubAssign>(mut matrix: Vec<Vec<T>>, constants: usize) -> Vec<Vec<T>> {
+
     let mut pivot = 0;
     // Transform matrix into echelon form
     // first stage: ensure each row has a unique leading value
 
     let mut new_matrix = Vec::new();
-    while !matrix.is_empty() && pivot <matrix[0].len() -1 {
+    while !matrix.is_empty() && pivot <matrix[0].len() - constants {
         if let Some(row) = matrix.iter().position(|r| !r[pivot].is_zero()) {
-            let pivot_row: Vec<T> = matrix.remove(row);
+            let mut pivot_row: Vec<T> = matrix.remove(row);
+            reduce_row(&mut pivot_row);
             for row in matrix.iter_mut(){
-                if !row[pivot].is_zero() 
-                    && !(row[pivot] % pivot_row[pivot]).is_zero() {
-                        for item in row.iter_mut() {
-                            *item *= pivot_row[pivot] ;
-                        }
-                    }
+                if row[pivot].is_zero() {
+                    continue;
+                }
+                if !(row[pivot] % pivot_row[pivot]).is_zero() {
+                    scale_row_for_pivot(row, pivot_row[pivot], pivot);
+                }
                 let multiplier = row[pivot] / pivot_row[pivot];
                 for (j, item) in row.iter_mut().enumerate() {
                     *item -= pivot_row[j] * multiplier;
                 }
+                reduce_row(row);
             }
             new_matrix.push(pivot_row);
         }
@@ -825,7 +858,7 @@ pub fn matrix_to_echelon_form<T: Integer + Copy + DivAssign + Signed + MulAssign
     matrix = new_matrix;
 
     // pad the matrix so that matrix[i][i] is always a leading value
-    for i in 0..width.saturating_sub(1) {
+    for i in 0..width.saturating_sub(constants) {
         if i >= matrix.len() || matrix[i][i].is_zero() {
             matrix.insert(i, vec![T::zero(); width]);
         }
@@ -844,24 +877,24 @@ pub fn matrix_to_echelon_form<T: Integer + Copy + DivAssign + Signed + MulAssign
                 continue;
             }
             if  ! (row[pivot] % pivot_row[pivot]).is_zero() {
-                for item in row.iter_mut() {
-                    *item *= pivot_row[pivot] ;
-                }
+                scale_row_for_pivot(row, pivot_row[pivot], pivot);
             }
             let multiplier = row[pivot] / pivot_row[pivot];
             for (j, item) in row.iter_mut().enumerate() {
                 *item -= pivot_row[j] * multiplier;
             }
+            reduce_row(row);
         }
 
     }
 
     for line in matrix.iter_mut() {
-        if let Some(idx) = line.iter().position(|&v| !v.is_zero()) {
-            let sign = line[idx].signum();
-            let lcm = line[idx+1..].iter().filter(|&&v| !v.is_zero()).fold(line[idx].abs(), |l, &m| gcd(l.abs(), m.abs()));
-            for entry in line.iter_mut() {
-                *entry /=  lcm * sign;
+        reduce_row(line);
+        if let Some(idx) = line.iter().position(|v| !v.is_zero()) {
+            if line[idx].is_negative() {
+                for entry in line.iter_mut() {
+                    *entry = -*entry;
+                }
             }
         }
     }

@@ -39,9 +39,7 @@ fn minimal_colours(label: &str) -> usize {
             }
         }
         return group_len ;
-
     }
-
     label.len()
 }
 
@@ -63,7 +61,7 @@ o??v???y
     }
     #[test]
     fn test_min_colours() {
-        let tests = [
+        let tests: [(&str, usize); 10] = [
             ("aaaaaa", 1),
             ("ab", 2),
             ("abc", 3),

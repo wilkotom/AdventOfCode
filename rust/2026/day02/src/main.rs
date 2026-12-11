@@ -1,5 +1,5 @@
 use aochelpers::get_daily_input;
-use std::{char, collections::{HashMap, HashSet}, error::Error};
+use std::{collections::HashSet, error::Error};
 
 
 fn main() -> Result<(), Box<dyn Error>> {

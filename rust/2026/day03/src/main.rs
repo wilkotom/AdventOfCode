@@ -14,11 +14,15 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 fn part1(forest: &HashSet<Coordinate<i32>>) -> usize {
     let mut answer = 0;
-    let bounds = Coordinate{x: forest.iter().map(|c| c.x).max().unwrap_or(0), y: forest.iter().map(|c| c.y).max().unwrap_or(0)};
+    let bounds = Coordinate{
+        x: forest.iter().map(|c| c.x).max().unwrap_or(0), 
+        y: forest.iter().map(|c| c.y).max().unwrap_or(0)};
     for tree in forest {
         let mut side = 1;
         while tree.x +side <= bounds.x && tree.y +side <= bounds.y {
-            let corners = [Coordinate{x: tree.x + side, y: tree.y}, Coordinate{x: tree.x, y: tree.y+ side}, Coordinate{x: tree.x + side, y: tree.y + side}];
+            let corners = [Coordinate{x: tree.x + side, y: tree.y}, 
+                Coordinate{x: tree.x, y: tree.y+ side}, 
+                Coordinate{x: tree.x + side, y: tree.y + side}];
             if corners.iter().all(|c| forest.contains(c)) {
                 answer +=1;
             }
@@ -27,7 +31,6 @@ fn part1(forest: &HashSet<Coordinate<i32>>) -> usize {
     }
     answer
 }
-
 
 fn part2(forest: &HashSet<Coordinate<i32>>) -> usize {
     let mut answer = 0;

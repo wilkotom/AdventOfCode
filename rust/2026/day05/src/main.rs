@@ -61,7 +61,6 @@ fn solve(buttons: &[Button]) -> (i64, i64) {
     let mut p2vals = HashSet::new();
     let mut next_presses = VecDeque::new();
     next_presses.push_back((0_usize, 0_i64));
-   
     while let Some((press_count, screen)) = next_presses.pop_front() {
         if press_count <=3 {
             p1vals.insert(screen);
@@ -73,15 +72,14 @@ fn solve(buttons: &[Button]) -> (i64, i64) {
             }
         }
     }
-
-
    (p1vals.iter().sum(), p2vals.iter().sum())
 }
 
 #[cfg(test)]
 mod tests {
 
-    const TESTDATA: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+    //const TESTDATA: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+    const TESTDATA: &str = "[/3] [1->9] [1] [*5] [6] [bksp] [0->8] [oct] [*7]";
     use super::*;
     #[test]
     fn test_solution() {

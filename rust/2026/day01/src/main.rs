@@ -51,13 +51,12 @@ mod tests {
 
     use super::*;
     #[test]
-    fn test_p1() {
+    fn test_answers() {
         let nums = TESTDATA.lines().map(|l| l.parse::<i64>().unwrap()).collect::<Vec<_>>();
-        let (p1, _) = solve(&nums);
-        assert_eq!(p1, 186276)
+        let (p1, p2) = solve(&nums);
+        assert_eq!(p1, 186276);
+        assert_eq!(p2, 193050);
     }
-    #[test]
-        fn test_p2() {
-    }
+
 
 }

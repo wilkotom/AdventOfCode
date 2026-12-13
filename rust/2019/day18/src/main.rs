@@ -89,7 +89,7 @@ fn solve(maze: &HashMap<Coordinate, MazeSquare>) -> usize{
         }
     }
     
-    let mut cache: HashMap<String, usize> = HashMap::new();
+    let mut cache: HashMap<(Vec<Coordinate>, String), usize> = HashMap::new();
 
     best_distance(String::new(), keys_to_locations.keys().copied().collect::<HashSet<_>>(), &mut cache, &distances_from, &keys_to_locations, robots)
     
@@ -98,12 +98,11 @@ fn solve(maze: &HashMap<Coordinate, MazeSquare>) -> usize{
 
 fn best_distance (visited: String, 
     unvisited: HashSet<char>, 
-    cache: &mut HashMap<String, usize>, 
+    cache: &mut HashMap<(Vec<Coordinate>, String), usize>, 
     distances_from: &HashMap<Coordinate, HashMap<char,ReachableRequirements>>,
     keys_to_locations: &HashMap<char,Coordinate>,
     robot_locations: Vec<Coordinate>) -> usize{
-    let mut cache_key = unvisited.iter().sorted().collect::<String>();
-    cache_key.push(visited.chars().last().unwrap_or('.'));
+    let cache_key = (robot_locations.clone(), unvisited.iter().sorted().collect::<String>());
     if cache.contains_key(&cache_key) {
         cache[&cache_key]
     } else if unvisited.is_empty() {
@@ -211,8 +210,11 @@ fn distances(maze: &HashMap<Coordinate, MazeSquare>, start: Coordinate) -> HashM
 }
 
 
-#[test]
+#[cfg(test)]
+mod tests {
+    use super::*;
 
+#[test]
 fn smallest_example() {
     let input = "#########\n#b.A.@.a#\n#########";
     let maze = read_maze(input);
@@ -220,31 +222,31 @@ fn smallest_example() {
 }
 
 #[test]
-fn small_example() {
-    let input = "########################
+    fn small_example() {
+        let input = "########################
 #f.D.E.e.C.b.A.@.a.B.c.#
 ######################.#
 #d.....................#
 ########################";
-    let maze = read_maze(input);
-    assert_eq!(solve(&maze), 86);
-}
+        let maze = read_maze(input);
+        assert_eq!(solve(&maze), 86);
+    }
 
-#[test]
-fn example_3() {
-    let input = "########################
+    #[test]
+    fn example_3() {
+        let input = "########################
 #...............b.C.D.f#
 #.######################
 #.....@.a.B.c.d.A.e.F.g#
 ########################";
-    let maze = read_maze(input);
-    assert_eq!(solve(&maze), 132);
-}
+        let maze = read_maze(input);
+        assert_eq!(solve(&maze), 132);
+    }
 
-#[test]
+    #[test]
 
-fn example_4() {
-    let input = "#################
+    fn example_4() {
+        let input = "#################
 #i.G..c...e..H.p#
 ########.########
 #j.A..b...f..D.o#
@@ -253,66 +255,66 @@ fn example_4() {
 ########.########
 #l.F..d...h..C.m#
 #################";
-let maze = read_maze(input);
-assert_eq!(solve(&maze), 136);
-}
+    let maze = read_maze(input);
+    assert_eq!(solve(&maze), 136);
+    }
 
-#[test]
-fn example_5() {
-    let input ="########################
+    #[test]
+    fn example_5() {
+        let input ="########################
 #@..............ac.GI.b#
 ###d#e#f################
 ###A#B#C################
 ###g#h#i################
 ########################";
-    let maze = read_maze(input);
-    assert_eq!(solve(&maze), 81);
-}
+        let maze = read_maze(input);
+        assert_eq!(solve(&maze), 81);
+    }
 
-#[test]
-fn example_6() {
-    let input = "#######
+    #[test]
+    fn example_6() {
+        let input = "#######
 #a.#Cd#
 ##@#@##
 #######
 ##@#@##
 #cB#.b#
 #######";
-    let maze = read_maze(input);
-    assert_eq!(solve(&maze), 8);
-}
+        let maze = read_maze(input);
+        assert_eq!(solve(&maze), 8);
+    }
 
-#[test]
-fn example_7() {
-    let input = "###############
+    #[test]
+    fn example_7() {
+        let input = "###############
 #d.ABC.#.....a#
 ######@#@######
 ###############
 ######@#@######
 #b.....#.....c#
 ###############";
-    let maze = read_maze(input);
-    assert_eq!(solve(&maze), 24);
-}
+        let maze = read_maze(input);
+        assert_eq!(solve(&maze), 24);
+    }
 
 
-#[test]
-fn example_8() {
-    let input = "#############
+    #[test]
+    fn example_8() {
+        let input = "#############
 #DcBa.#.GhKl#
 #.###@#@#I###
 #e#d#####j#k#
 ###C#@#@###J#
 #fEbA.#.FgHi#
 #############";
-    let maze = read_maze(input);
-    assert_eq!(solve(&maze), 32);
-}
+        let maze = read_maze(input);
+        assert_eq!(solve(&maze), 32);
+    }
 
 
-#[test]
-fn example_9() {
-    let input = "#############
+    #[test]
+    fn example_9() {
+        let input = "#############
 #g#f.D#..h#l#
 #F###e#E###.#
 #dCba@#@BcIJ#
@@ -321,7 +323,8 @@ fn example_9() {
 #M###N#H###.#
 #o#m..#i#jk.#
 #############";
-    let maze = read_maze(input);
-    assert_eq!(solve(&maze), 72);
-}
+        let maze = read_maze(input);
+        assert_eq!(solve(&maze), 72);
+    }
 
+}

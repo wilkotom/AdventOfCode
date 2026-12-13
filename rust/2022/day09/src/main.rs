@@ -46,7 +46,7 @@ fn solution(instructions: &Vec<Step>, rope_length: usize) -> usize {
             for knot in 1..rope_length {
                 let prev = *rope.get(knot-1).unwrap();
                 let next_knot = rope.get_mut(knot).unwrap();
-                if prev != *next_knot && !prev.extended_neighbours().contains(next_knot) {
+                if prev != *next_knot && !prev.extended_neighbours().any(|n| &n == next_knot) {
                     next_knot.x += (prev.x - next_knot.x as i32).signum();
                     next_knot.y += (prev.y - next_knot.y as i32).signum();
                 }

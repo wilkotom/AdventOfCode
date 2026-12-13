@@ -1,11 +1,11 @@
-use std::{collections::BinaryHeap, io::Error};
-use aochelpers::{Coordinate,ScoredItem};
+use std::{collections::BinaryHeap, error::Error};
+use aochelpers::{Coordinate, ScoredItem, get_daily_input};
 use hashbrown::{HashMap, HashSet};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-fn main() -> Result<(), Error> {
-    let data = std::fs::read_to_string("./day24/input.txt")?;
+fn main() -> Result<(), Box<dyn Error>> {
+    let data = get_daily_input(24, 2022)?;// std::fs::read_to_string("./day24/input.txt")?;
     let mut mountain = parse_data(&data);
     get_off_the_mountain(&mut mountain);
     println!("Part 1: {}", mountain.current_time);
@@ -72,8 +72,8 @@ fn get_off_the_mountain(mountain: &mut GameState) -> Option<i32>{
             return Some(time)
         }
         let mut candidates = location.neighbours();
-        candidates.push(location);
-        for candidate in candidates {
+        // candidates.push(location);
+        for candidate in candidates.chain([location]) {
             if !((candidate.x == 0 || candidate.y == 0 && candidate != Coordinate{x:1, y:0}) ||
             (candidate.y == mountain.target.y && candidate.x != mountain.target.x) ||
             candidate.x == mountain.target.x +1 ||

@@ -1,13 +1,13 @@
-use std::{collections::{HashSet, HashMap}, io::Error};
-use aochelpers::Coordinate;
+use std::{collections::{HashSet, HashMap}, error::Error};
+use aochelpers::{Coordinate, get_daily_input};
 
 #[derive(Debug, Copy, Clone)]
 enum Direction {
     North, South, East, West
 }
 
-fn main() -> Result<(), Error> {
-    let data = std::fs::read_to_string("./day23/input.txt")?;
+fn main() -> Result<(), Box<dyn Error>> {
+    let data = get_daily_input(23, 2022)?;
     println!("Part 1: {}", solution(parse_data(&data), 10));
     solution(parse_data(&data), usize::MAX);
     Ok(())
@@ -30,7 +30,7 @@ fn solution(mut state: HashSet<Coordinate<i32>>, rounds: usize) -> i32 {
         let mut next_spaces: HashMap<Coordinate<i32>, Vec<Coordinate<i32>>> = HashMap::new();
         let mut next_state = HashSet::new();
         'outer: for elf in state.iter() {
-            if elf.extended_neighbours().iter().all(|n| !state.contains(n)) {
+            if elf.extended_neighbours().all(|n| !state.contains(&n)) {
                 next_state.insert(*elf);
             } else {
                 for direction in directions.iter() {

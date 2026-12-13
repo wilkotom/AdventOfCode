@@ -1,2 +1,4 @@
 **/input.txt
 **/target
+**/Cargo.toml
+.vscode/*
